@@ -146,10 +146,11 @@ O responsável do cliente recebe um convite para ativar sua conta e concluir o o
 
 ## 🖼️ Visualização renderizada
 
-![Fluxo Super Admin](https://raw.githubusercontent.com/YuriGrandinetti/MEGASIMONEPAINEL/main/imagens/docs/diagrams/jornada-superadmin.svg)
 
 
 
+
+![jornada-superadmin](https://github.com/user-attachments/assets/c54a6572-f611-4ba7-9926-06d02472f678)
 
 
 
