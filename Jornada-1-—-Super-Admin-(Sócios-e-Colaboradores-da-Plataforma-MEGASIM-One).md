@@ -144,11 +144,12 @@ O responsável do cliente recebe um convite para ativar sua conta e concluir o o
 
 ## 🗺️ Fluxo PlantUML — Jornada 1
 
-## 🖼️ Visualização renderizada
-
-<img src="https://raw.githubusercontent.com/YuriGrandinetti/MegasimOnePainel/main/imagens/docs/diagrams/jornada-superadmin.svg" alt="Fluxo Super Admin" width="100%" />
 
 
+
+
+
+![jornada-superadmin](https://github.com/user-attachments/assets/8bee6785-485c-4b65-94b3-3a6f2a79bd60)
 
 
 
