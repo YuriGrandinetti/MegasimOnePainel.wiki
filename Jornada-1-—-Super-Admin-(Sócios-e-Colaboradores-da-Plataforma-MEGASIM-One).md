@@ -145,7 +145,7 @@ O responsável do cliente recebe um convite para ativar sua conta e concluir o o
 ## 🗺️ Fluxo PlantUML — Jornada 1
 
 ## 🖼️ Visualização renderizada
-![jornada-superadmin](https://github.com/user-attachments/assets/4a720d8a-66f7-489b-bb2e-f6ea8e59e757)
+
 
 
 
