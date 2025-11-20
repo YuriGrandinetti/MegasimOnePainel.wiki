@@ -146,7 +146,8 @@ O responsável do cliente recebe um convite para ativar sua conta e concluir o o
 
 ## 🖼️ Visualização renderizada
 
-![Fluxo Super Admin](./docs/diagrams/jornada-superadmin.puml)
+![Fluxo Super Admin](./docs/diagrams/jornada-superadmin.svg)
+
 
 
 
