@@ -146,6 +146,7 @@ O responsável do cliente recebe um convite para ativar sua conta e concluir o o
 
 ## 🖼️ Visualização renderizada
 
-![Fluxo Super Admin](https://www.plantuml.com/plantuml/svg/XP91JiCm48NtESM7iBLiS3eKYxLPFW0PiHbE8A3WNqLzWpRoIMqWPt3Jz3M8aY4ZkOfz9_7AONj5oZV_JHVKHq7FCE91BgNcVpeJeRhghB7Zb5O5GQFzjV7vFqKxK10BqSxOqPwM6BWr5JcjeUzXo55H8vNhuMLYcEOyAfJ6tKhFyDlVZPvKkIRpQLPavZTUP1TDSmyavwGPV-QqBNgfABm00)
+![Fluxo Super Admin](../diagrams/jornada-superadmin.svg)
+
 
 
