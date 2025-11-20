@@ -23,14 +23,14 @@ Gerir toda a plataforma SaaS **MEGASIM One**, incluindo:
 
 ---
 
-## 🔹 1. Login e autenticação
+🔹 1. Login e autenticação
 
-```text
 [Login MEGASIM One]
   → E-mail / Senha / MFA (para Super Admins e colaboradores)
   ↓
 [Dashboard Global da Plataforma]
   → KPIs: Tenants ativos, novos cadastros, faturamento, tickets em aberto
+
 
 2. Gestão de Colaboradores Internos (MEGASIM One)
 
