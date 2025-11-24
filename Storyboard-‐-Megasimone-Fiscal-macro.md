@@ -85,3 +85,7 @@ sequenceDiagram
 
     Chat-->>U: "NF-e emitida com sucesso.\nProtocolo XYZ.\nEnviar DANFE por e-mail?"
 
+::contentReference[oaicite:0]{index=0}
+
+
+
