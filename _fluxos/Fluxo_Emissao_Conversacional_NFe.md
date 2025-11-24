@@ -1,3 +1,8 @@
+# RF – Fluxo de Emissão Conversacional – NF-e
+
+## 1. Diagrama de Sequência (PlantUML)
+
+```plantuml
 @startuml
 title Fluxo de Emissão Conversacional – NF-e (Megasim One)
 
