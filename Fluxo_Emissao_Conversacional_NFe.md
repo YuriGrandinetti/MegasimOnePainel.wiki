@@ -1,101 +1,97 @@
-# RF – Fluxo de Emissão Conversacional – NF-e
+# Fluxo de Emissão Conversacional – NF-e (Diagramas)
 
-## 1. Diagrama de Sequência (PlantUML)
+Esta página concentra apenas os **diagramas** do fluxo de emissão conversacional de NF-e no Megasim One.
 
-```plantuml
-@startuml
-title Fluxo de Emissão Conversacional – NF-e (Megasim One)
+> Detalhes funcionais completos estão em:  
+> [[RF_Fluxo_Emissao_Conversacional_NFe]]
 
-actor Usuario as U
-participant "Copilot Fiscal\n(Frontend Chat)" as Chat
-participant "Serviço NLU\n(Intenção + Slots)" as NLU
-participant "API Emissão Fiscal\n(Backend)" as API
-participant "Catálogo\nProdutos/Clientes" as Catalogo
-participant "Motor de Templates\n(PdvFiscalCalculationService)" as Motor
-participant "Repositório\nTemplates Fiscais" as RepoTemplates
-participant "NFeXmlBuilder" as XmlBuilder
-participant "SEFAZ" as Sefaz
-database "DB Megasim\n(NF-e, Logs, Auditoria)" as DB
+---
 
-== Entrada da frase pelo usuário ==
+## Diagrama de Sequência – Emissão Conversacional NF-e
 
-U -> Chat: "Emitir uma NF-e de venda de 3 notebooks Dell\npara o cliente Loja Tech RJ em Rio de Janeiro/RJ,\n total de R$ 9.000, pagamento em 3x no cartão."
-activate Chat
+```mermaid
+sequenceDiagram
+    title Fluxo de Emissão Conversacional – NF-e (Megasim One)
 
-Chat -> NLU: Analisar texto + contexto (tenant_id, UF origem,\nregime, usuário logado)
-activate NLU
+    actor U as Usuário
+    participant Chat as Copilot Fiscal\n(Frontend Chat)
+    participant NLU as Serviço NLU\n(Intenção + Slots)
+    participant API as API Emissão Fiscal\n(Backend)
+    participant Catalogo as Catálogo\nProdutos/Clientes
+    participant Motor as Motor de Templates\n(PdvFiscalCalculationService)
+    participant Repo as Repositório\nTemplates Fiscais
+    participant Xml as NFeXmlBuilder
+    participant Sefaz as SEFAZ
+    participant DB as DB Megasim\n(NF-e, Logs, Auditoria)
 
-NLU -> NLU: Identificar intenção\n(EMITIR_NFE)
-NLU -> NLU: Comparar com padrões em\nfiscal_frase_intencao / fiscal_frase_padrao
-NLU -> NLU: Extrair slots conforme\nfiscal_frase_padrao_slot
+    %% Entrada da frase
+    U->>Chat: "Emitir uma NF-e de venda de 3 notebooks Dell\npara o cliente Loja Tech RJ em Rio de Janeiro/RJ,\nR$ 9.000, 3x no cartão."
+    activate Chat
+    Chat->>NLU: Analisar texto + contexto (tenant_id, UF origem,\nregime, usuário)
+    activate NLU
 
-NLU --> Chat: Intenção + Slots extraídos\n(intencao=EMITIR_NFE,\n slots: quantidade, produto,\n cliente, cidade, uf_destino,\n valor_total, forma_pagamento)
-deactivate NLU
+    NLU->>NLU: Identificar intenção (EMITIR_NFE)
+    NLU->>NLU: Comparar com padrões\nfiscal_frase_intencao / fiscal_frase_padrao
+    NLU->>NLU: Extrair slots\nconforme fiscal_frase_padrao_slot
+    NLU-->>Chat: Intenção + slots extraídos
+    deactivate NLU
 
-Chat -> API: Requisição de emissão NF-e\n(dtoEmissao + slots + tenant_id)
-deactivate Chat
-activate API
+    Chat-->>API: Requisição emissão NF-e\n(dtoEmissao + slots + tenant_id)
+    deactivate Chat
+    activate API
 
-== Resolução de cadastros (produto/cliente) ==
+    %% Resolução produto/cliente
+    API->>Catalogo: Buscar produto "notebooks Dell"
+    activate Catalogo
+    Catalogo-->>API: produto_id, NCM, origem,\ntipo_item_fiscal, etc.
+    deactivate Catalogo
 
-API -> Catalogo: Buscar produto por descrição\n("notebooks Dell") + tenant_id
-activate Catalogo
-Catalogo --> API: produto_id, ncm, origem_mercadoria,\n tipo_item_fiscal, etc.
-deactivate Catalogo
+    API->>Catalogo: Buscar cliente "Loja Tech RJ"
+    activate Catalogo
+    Catalogo-->>API: cliente_id, CNPJ/IE,\ncidade, UF_destino
+    deactivate Catalogo
 
-API -> Catalogo: Buscar cliente por nome\n("Loja Tech RJ") + tenant_id
-activate Catalogo
-Catalogo --> API: cliente_id, CNPJ, IE,\n cidade, UF_destino
-deactivate Catalogo
+    API->>API: Montar DTO emissão\n(itens, cliente, UF origem/destino,\nvalor, forma_pagamento, regime)
 
-API -> API: Montar DTO de emissão\n(itens, cliente, UF origem/destino,\n valor, forma_pagamento, regime)
+    %% Motor de Templates
+    API->>Motor: CalcularTributos(dtoEmissao)
+    activate Motor
 
-== Chamada ao Motor de Templates ==
+    Motor->>Repo: Selecionar fiscal_template\npor tenant, regime, segmento,\nUFs, NCM, operação, tipo item,\nvigência, ativo
+    activate Repo
+    Repo-->>Motor: Template selecionado
+    deactivate Repo
 
-API -> Motor: CalcularTributos(dtoEmissao)
-activate Motor
+    Motor->>Repo: Buscar fiscal_template_regra\n(CFOP, CST/CSOSN, PIS/COFINS,\nICMS, ST, etc.)
+    activate Repo
+    Repo-->>Motor: Regras fiscais
+    deactivate Repo
 
-Motor -> RepoTemplates: Selecionar fiscal_template\npor tenant_id, regime, segmento,\n UF_origem, UF_destino,\n NCM, operação, tipo_item,\n vigência, ativo
-activate RepoTemplates
-RepoTemplates --> Motor: Template selecionado\n(template_id, versão, cabeçalho)
-deactivate RepoTemplates
+    Motor->>Motor: Aplicar regras 7%/12%/4%\n+ origem_mercadoria + regime
+    Motor->>Motor: Calcular bases/valores\nICMS, PIS, COFINS, IPI, ST
+    Motor-->>API: Resultado do cálculo\n(CFOP, CST, alíquotas, valores)
+    deactivate Motor
 
-Motor -> RepoTemplates: Buscar fiscal_template_regra\npor template_id (CFOP, CSOSN/CST,\n PIS/COFINS, ICMS, ST, etc.)
-activate RepoTemplates
-RepoTemplates --> Motor: Regras fiscais do template
-deactivate RepoTemplates
+    %% Geração XML
+    API->>Xml: Build(dtoEmissao, tributosCalculados)
+    activate Xml
+    Xml->>Xml: Montar XML NF-e\n(IDE, EMIT, DEST, DET,\nIMPOSTO, TOTAL, PAG)
+    Xml-->>API: XML assinado
+    deactivate Xml
 
-Motor -> Motor: Aplicar regras 7%/12%/4%\n(interestadual) + origem_mercadoria\n+ regime (Simples, Presumido, Real)
-Motor -> Motor: Calcular bases e valores\nICMS, PIS, COFINS, IPI, ST (se houver)
+    %% Envio SEFAZ
+    API->>Sefaz: Enviar XML NF-e
+    activate Sefaz
+    Sefaz-->>API: Retorno autorização/\nrejeição + protocolo
+    deactivate Sefaz
 
-Motor --> API: Resultado do cálculo\n(itens com CFOP, CST/CSOSN,\n alíquotas, bases, valores)
-deactivate Motor
+    %% Persistência
+    API->>DB: Gravar NF-e, protocolo,\nXML, auditoria, logs
+    activate DB
+    DB-->>API: OK
+    deactivate DB
 
-== Geração do XML da NF-e ==
+    API-->>Chat: Resumo NF-e\n(cliente, itens, valor, status SEFAZ)
+    deactivate API
 
-API -> XmlBuilder: Build(dtoEmissao, tributosCalculados)
-activate XmlBuilder
-XmlBuilder -> XmlBuilder: Montar tags IDE, EMIT, DEST,\n DET/IMPOSTO, TOTAL, PAG, etc.
-XmlBuilder --> API: XML NF-e assinado
-deactivate XmlBuilder
-
-== Envio à SEFAZ ==
-
-API -> Sefaz: Enviar XML NF-e (Autorização)
-activate Sefaz
-Sefaz --> API: Retorno (autorizada / rejeitada,\n protocolo, mensagens)
-deactivate Sefaz
-
-== Persistência e resposta ao usuário ==
-
-API -> DB: Gravar NF-e, protocolo,\n XML, auditoria, logs
-activate DB
-DB --> API: OK
-deactivate DB
-
-API --> Chat: Resumo da NF-e\n(cliente, itens, valor, status SEFAZ)
-deactivate API
-
-Chat -> U: "NF-e emitida com sucesso.\nProtocolo XYZ...\nDeseja enviar o PDF por e-mail?"
-
-@enduml
+    Chat-->>U: "NF-e emitida com sucesso.\nProtocolo XYZ.\nEnviar DANFE por e-mail?"
