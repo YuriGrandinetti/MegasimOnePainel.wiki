@@ -13,22 +13,6 @@ Este fluxo cobre:
 
 ---
 
-## 2. Visão geral do fluxo (Mermaid)
-
-```mermaid
-flowchart TD
-    U[Usuário digita frase<br/>Ex.: '3 notebooks Dell'] --> CHAT[Copilot Fiscal]
-    CHAT --> NLU[NLU + Catálogo de Produtos]
-
-    NLU --> DEC{Produto encontrado<br/>de forma única?}
-
-    DEC -->|Sim| OK[Copilot sugere o produto<br/>e segue com a emissão]
-    DEC -->|Não| PERG[Copilot informa que não encontrou<br/>ou encontrou vários produtos]
-
-    PERG --> ESC{Escolha do usuário}
-    ESC -->|Usar produto existente| LISTA[Listar produtos similares<br/>para seleção]
-    ESC -->|Cadastrar novo produto| FORM[Formulário de novo produto<br/>pré-preenchido a partir do chat]
-
 
 3. Atores
 
