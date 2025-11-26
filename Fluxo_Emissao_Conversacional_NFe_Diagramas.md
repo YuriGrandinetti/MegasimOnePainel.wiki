@@ -1,14 +1,3 @@
-# Fluxo de Emissão Conversacional – NF-e (Diagramas)
-
-Esta página concentra apenas os **diagramas** do fluxo de emissão conversacional de NF-e no Megasim One.
-
-> Detalhes funcionais completos estão em:  
-> [[RF_Fluxo_Emissao_Conversacional_NFe]]
-
----
-
-## Diagrama de Sequência – Emissão Conversacional NF-e
-
 ```mermaid
 sequenceDiagram
     title Fluxo de Emissão Conversacional – NF-e (Megasim One)
