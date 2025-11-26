@@ -13,269 +13,266 @@ Este fluxo cobre:
 
 ---
 
+## 2. Atores
 
-3. Atores
+- **Usuário Operacional**  
+  Pessoa que está emitindo o documento fiscal via Copilot Fiscal.
 
-Usuário Operacional
-Pessoa que está emitindo o documento fiscal via Copilot Fiscal.
+- **Copilot Fiscal (Chat)**  
+  Interface conversacional que media a interação com o usuário.
 
-Copilot Fiscal (Chat)
-Interface conversacional que media a interação.
+- **Serviço NLU + Catálogo de Produtos**  
+  Serviço interno que:
+  - interpreta o texto (intenção + slots),
+  - tenta casar o produto falado com produtos cadastrados.
 
-NLU + Catálogo de Produtos
-Serviço interno que:
+- **Admin / Responsável pelo Cadastro de Produtos**  
+  Usuário que poderá revisar e ajustar produtos criados a partir do chat.
 
-interpreta o texto,
+---
 
-tenta casar o produto falado com produtos cadastrados.
+## 3. Pré-condições
 
-Admin / Responsável pelo Cadastro de Produtos
-(indiretamente impactado; pode revisar cadastros gerados a partir do chat).
+- Tenant já configurado (empresa/estabelecimento com parâmetros fiscais mínimos).
+- Catálogo de produtos pode estar:
+  - vazio,
+  - parcialmente preenchido,
+  - ou com itens semelhantes ao produto citado.
+- Copilot Fiscal já está em fluxo de **emissão conversacional** (ex.: NF-e) com intenção de emissão identificada.
 
-4. Pré-condições
+---
 
-Tenant já configurado (empresa/estabelecimento com parâmetros fiscais mínimos).
+## 4. Fluxo principal – Detectar e resolver produto
 
-Catálogo de produtos pode estar:
+### 4.1. Entrada da frase
 
-vazio,
+1. Usuário digita uma frase contendo o produto, por exemplo:
 
-parcialmente preenchido,
+   > “Emitir uma NF-e de **3 notebooks Dell** para o cliente Loja Tech RJ…”
 
-ou com itens semelhantes ao produto citado.
+2. O Copilot envia a frase para o **Serviço NLU + Catálogo**, junto com o contexto:
+   - `tenant_id`
+   - idioma
+   - UF de origem/destino (se já conhecido)
+   - usuário logado.
 
-Copilot Fiscal já está em fluxo de emissão conversacional (ex.: NF-e).
+3. O NLU extrai, no mínimo, os seguintes **slots**:
+   - `produto_descricao_livre` (ex.: `"notebooks Dell"`)
+   - `quantidade` (ex.: `3`)
+   - `unidade` (ex.: `UN`, se informado ou inferido).
 
-5. Fluxo principal – Início da busca de produto
+### 4.2. Tentativa de matching com o catálogo
 
-Usuário digita uma frase contendo o produto, por exemplo:
+4. O Serviço de Catálogo:
+   - normaliza o texto (`notebooks dell`),
+   - aplica busca por similaridade, aliases e sinônimos,
+   - consulta o catálogo de produtos do tenant.
 
-“Emitir uma NF-e de 3 notebooks Dell para o cliente Loja Tech RJ…”
+5. O Serviço retorna para o Copilot:
+   - uma lista de candidatos (0, 1 ou N produtos),
+   - pontuação de confiança para cada um (`score`),
+   - indicação se há um **único match confiável**.
 
-O Copilot envia a frase para o NLU + Catálogo com contexto:
+6. A partir daí o fluxo se divide em três casos:
 
-tenant_id
+   - **Caso A – Produto encontrado de forma única**  
+   - **Caso B – Produto não encontrado**  
+   - **Caso C – Produto ambíguo (mais de um candidato forte)**  
 
-idioma, UF, etc.
+---
 
-O NLU extrai, no mínimo:
+## 5. Caso A – Produto encontrado de forma única
 
-produto_descricao_livre (ex.: "notebooks Dell"),
+### 5.1. Critério
 
-quantidade,
+- Apenas **um produto** é retornado com `score >= limiar_confiança` (ex.: 0,85).
 
-unidade se houver (ex.: “unidades”).
+### 5.2. Passos
 
-O serviço de catálogo tenta casar a descrição com produtos existentes:
+1. NLU/ Catálogo retorna algo como:
+   - `produto_id = 123`
+   - `nome_produto = "Notebook Dell Inspiron 15"`
+   - `score = 0.91`.
 
-normaliza texto,
+2. Copilot responde ao usuário:
 
-aplica busca por similaridade, aliases, sinônimos,
+   > “Encontrei o produto **‘Notebook Dell Inspiron 15’** no seu cadastro.  
+   > Posso usar esse produto para a nota?”
 
-retorna uma lista de candidatos.
+3. Usuário responde:
+   - “Sim”, “Ok”, “Pode usar”, etc. → **Confirmação**.
+   - “Não”, “Outro produto”, etc. → fluxo vai para **Caso C – Produto ambíguo / escolha manual**.
 
-O fluxo se divide em três grandes casos:
+4. Em caso de confirmação:
+   - o Copilot armazena o `produto_id` na estrutura da emissão,
+   - o fluxo de emissão continua normalmente (cálculo fiscal, XML, etc.),
+   - o usuário não percebe nenhuma “quebra” no chat.
 
-Caso A – Produto encontrado de forma única
+---
 
-Caso B – Produto não encontrado
+## 6. Caso B – Produto não encontrado
 
-Caso C – Produto ambíguo (mais de um candidato relevante)
+### 6.1. Critério
 
-6. Caso A – Produto encontrado de forma única
-6.1. Descrição
+- Nenhum produto do catálogo atinge a confiança mínima (`score < limiar_minimo`)  
+  **ou**
+- O catálogo do tenant não tem produtos cadastrados relevantes para a busca.
 
-O NLU/Catálogo encontra um único produto com alta confiança para a descrição.
-
-6.2. Passos
-
-NLU retorna ao Copilot algo como:
-
-produto_id = 123
-
-nome_produto = "Notebook Dell Inspiron 15"
-
-confiança_busca >= limiar (ex.: 0,85)
-
-Copilot responde ao usuário:
-
-“Encontrei o produto ‘Notebook Dell Inspiron 15’ no seu cadastro.
-Posso usar esse produto para a nota?”
-
-Usuário responde:
-
-“Sim”, “Ok”, “Pode usar”, etc. → confirmação.
-
-Ou “Não” / “Outro produto” → cai para o Caso C – Produto ambíguo / escolher outro.
-
-Em caso de confirmação:
-
-o fluxo de emissão continua normalmente,
-
-usando produto_id e dados fiscais já configurados do cadastro.
-
-7. Caso B – Produto não encontrado
-7.1. Detecção
-
-O NLU/Catálogo não encontra nenhum produto com confiança mínima.
-
-Ou encontra apenas itens com pontuação muito baixa.
-
-7.2. Mensagem padrão
+### 6.2. Mensagem inicial
 
 Copilot informa:
 
-“Não encontrei o produto ‘notebooks Dell’ no seu cadastro.
-Você prefere escolher um produto existente ou cadastrar um novo produto a partir desta descrição?”
+> “Não encontrei o produto **‘notebooks Dell’** no seu cadastro.  
+> Você prefere **escolher um produto existente** ou **cadastrar um novo produto** a partir desta descrição?”
 
-7.3. Opção 1 – Usar produto existente (pesquisa manual guiada)
+### 6.3. Opção 1 – Usar produto existente (pesquisa guiada)
 
-Usuário responde algo como:
+1. Usuário responde algo como:
+   - “Usar produto existente”,
+   - “Quero escolher da lista”,
+   - “Mostrar produtos cadastrados”.
 
-“Usar produto existente”,
+2. Copilot realiza nova consulta ao catálogo:
+   - filtro genérico (ex.: “notebook”, categoria “Informática/Notebooks”),
+   - paginação simples.
 
-“Quero escolher da lista”, etc.
+3. Copilot apresenta uma lista resumida, por exemplo:
 
-Copilot executa uma busca mais ampla no catálogo (por exemplo, só por “notebook”) e retorna uma lista paginada:
+   - (1) Notebook Dell Genérico – NCM 84713012  
+   - (2) Notebook Empresarial 14" – NCM 84713012  
+   - (3) Notebook Gamer XYZ – NCM 84713012  
 
-Notebook Dell Genérico
+   E pergunta:
 
-Notebook Empresarial 14"
+   > “Encontrei alguns produtos parecidos.  
+   > Qual deles deseja usar? Diga o número ou o nome, ou ‘nenhum destes’.”
 
-Notebook Gamer XYZ
+4. Usuário:
+   - escolhe uma opção → `produto_id` escolhido é associado à emissão;
+   - responde “nenhum destes” → Copilot volta a oferecer **cadastrar novo produto** (Opção 2).
 
-…
+5. Após a escolha, o fluxo volta para o **fluxo de emissão** já com o produto resolvido.
 
-Copilot exibe:
+### 6.4. Opção 2 – Cadastrar novo produto a partir do chat
 
-“Encontrei alguns produtos que podem corresponder.
-Por favor, escolha um da lista ou diga ‘nenhum destes’.”
+1. Usuário opta explicitamente por cadastrar um novo produto:
+   - “Cadastrar novo produto”,
+   - “Criar produto a partir deste notebook”.
 
-Usuário escolhe:
+2. O sistema abre (conceitualmente/UX) a tela de **“Novo produto a partir do chat”**, com campos sugeridos:
 
-via número da opção (“1”, “2”…),
+   - **Descrição**: `"Notebook Dell"` (extraída da frase)
+   - **Categoria / Segmento**: sugerida pelo NLU (ex.: “Informática – Notebooks”)
+   - **NCM sugerido**: ex.: `84713012`
+   - **Origem da mercadoria**: valor padrão (ex.: `0 – Nacional`) se o usuário não informar o contrário
+   - **Unidade padrão**: `UN`
+   - **Preço de venda padrão**: pode ser perguntado no próprio chat, ex.:  
+     > “Qual o preço de venda padrão deste produto?”
 
-ou digitando o nome.
+3. Copilot orienta:
 
-Escolhido o produto:
+   > “Vou cadastrar o produto **‘Notebook Dell’**.  
+   > Confirme ou ajuste os dados sugeridos (categoria, NCM, origem, preço etc.).”
 
-o fluxo retorna ao fluxo de emissão com o produto_id selecionado.
+4. Após a confirmação:
+   - o back-end cria o registro do produto,
+   - marca que foi criado via chat (`origem_cadastro = 'CHAT'`),
+   - retorna `produto_id` para o Copilot.
 
-Se o usuário disser “nenhum destes”:
+5. Copilot informa:
 
-o Copilot oferece novamente cadastrar novo produto.
+   > “Produto cadastrado com sucesso. Vou usar esse produto na NF-e em andamento.”
 
-7.4. Opção 2 – Cadastrar novo produto a partir do chat
+6. Fluxo de emissão continua com o novo produto.
 
-Usuário opta explicitamente por cadastrar novo produto:
+---
 
-“Cadastrar novo produto”,
+## 7. Caso C – Produto ambíguo (mais de um candidato forte)
 
-“Criar produto a partir desse notebook”, etc.
+### 7.1. Critério
 
-O sistema abre (ou simula no chat) a tela de “Novo produto a partir do chat” com campos sugeridos:
+- O NLU/Catálogo encontra **dois ou mais produtos** com `score >= limiar_confiança`
+  (não é seguro escolher automaticamente).
 
-Descrição: preenchida a partir do texto (ex.: "Notebook Dell")
+### 7.2. Mensagem inicial
 
-Categoria / Segmento: sugerida pelo NLU (ex.: “Informática – Notebooks”)
+Copilot informa:
 
-NCM sugerido: ex.: 84713012
+> “Encontrei mais de um produto que pode ser o **‘notebook Dell’**.  
+> Qual deles você deseja usar?”
 
-Origem da mercadoria: 0 – Nacional (se o usuário não indicar importado)
+### 7.3. Apresentação de opções
 
-Unidade padrão: UN
+1. Copilot lista os candidatos em forma de menu:
 
-Preço de venda padrão: opcional ou perguntado ao usuário.
+   - (1) Notebook Dell Inspiron 15 – código interno P00123  
+   - (2) Notebook Dell Vostro 14 – código interno P00124  
 
-Copilot guia o usuário:
+2. Usuário escolhe:
 
-“Vamos cadastrar o produto ‘Notebook Dell’.
-Confirme ou ajuste os dados abaixo e me diga quando estiver pronto.”
+   - “1”, “2”, ou nome parcial.
 
-Após o usuário confirmar o cadastro:
+3. Se o usuário responder “nenhum destes”:
+   - o sistema oferece:
+     - exibir mais resultados (se houver), **ou**
+     - ir para o **cadastro de novo produto** (Caso B – Opção 2).
 
-o produto_id é gerado,
+4. Ao escolher um produto, o fluxo segue como no **Caso A – confirmado pelo usuário**.
 
-o fluxo de emissão volta para a nota em andamento,
+---
 
-o Copilot informa:
+## 8. Regras de Negócio
 
-“Produto cadastrado com sucesso. Vou usar esse produto na NF-e.”
-
-8. Caso C – Produto ambíguo (mais de um candidato forte)
-8.1. Detecção
-
-O NLU/Catálogo encontra vários produtos com pontuação de confiança alta (ex.: dois modelos de notebook muito semelhantes).
-
-8.2. Tratamento
-
-Copilot apresenta lista curta de produtos:
-
-“Encontrei mais de um produto que pode ser o ‘notebook Dell’.
-Qual deles você deseja usar?”
-
-Usuário escolhe um item:
-
-se escolher → segue emissão com o produto escolhido.
-
-se nenhum for adequado → usuário pode:
-
-pedir para ver mais opções,
-
-ou optar pelo cadastro de novo produto (volta para Caso B – Opção 2).
-
-9. Regras de Negócio
-
-RN-PROD-01 – Confiança mínima de matching
-
-Se a confiança da busca do produto for abaixo do limiar configurado (ex.: 0,75), o sistema deve considerar o produto não encontrado.
-
-RN-PROD-02 – Confirmação explícita do produto
-
-Mesmo quando há um único candidato, o Copilot deve pedir confirmação antes de vincular o produto à nota, para evitar erros de item.
-
-RN-PROD-03 – Cadastro rápido, mas seguro
-
-Produtos criados via chat devem:
-
-ser marcados internamente como origem_cadastro = 'CHAT';
-
-poder ser revisados posteriormente por um Admin.
-
-RN-PROD-04 – Reuso do contexto
-
-O cadastro de produto a partir do chat deve reaproveitar ao máximo:
-
-a descrição livre,
-
-a categoria/segmento,
-
-o NCM sugerido,
-
-a unidade,
-
-e, quando fizer sentido, preço padrão.
-
-10. Pontos de integração
-
-Catálogo de Produtos
-
-Serviço de busca por similaridade e normalização de descrições.
-
-Motor de Templates Fiscais
-
-Após a resolução do produto, usa:
-
-produto_id,
-
-ncm,
-
-tipo_item_fiscal,
-
-origem_mercadoria,
-
-para determinar CFOP, CSOSN/CST, alíquotas etc.
-
-Módulo de Cadastro de Produtos
-
-Recebe as requisições de “novo produto via chat” e aplica regras de validação.
+- **RN-PROD-01 – Confiança mínima de matching**
+  - Se a confiança da busca (`score`) for **abaixo do limiar configurado** (ex.: 0,75), o sistema deve tratar como **produto não encontrado** (Caso B).
+
+- **RN-PROD-02 – Confirmação explícita**
+  - Mesmo com **produto único encontrado**, o Copilot deve pedir confirmação ao usuário antes de vincular o produto à nota.
+
+- **RN-PROD-03 – Cadastro via chat marcado para revisão**
+  - Produtos criados a partir do chat devem:
+    - receber um campo de origem (ex.: `origem_cadastro = 'CHAT'`);
+    - poder ser filtrados em relatórios para revisão posterior pelo Admin.
+
+- **RN-PROD-04 – Reaproveitamento de contexto**
+  - O cadastro de novo produto deve usar, sempre que possível:
+    - descrição livre,
+    - categoria/segmento inferido,
+    - NCM sugerido,
+    - unidade,
+    - origem da mercadoria (assumindo nacional exceto se descrito como importado).
+
+- **RN-PROD-05 – Experiência contínua**
+  - O usuário não deve perder o contexto da emissão:  
+    após resolver o produto (seja escolhendo um existente ou cadastrando novo), o fluxo volta automaticamente para a NF em andamento.
+
+---
+
+## 9. Integrações envolvidas
+
+- **Serviço NLU + Catálogo de Produtos**
+  - Endpoint interno que:
+    - recebe texto + contexto,
+    - retorna lista de candidatos (produto_id, nome, NCM, score).
+
+- **Módulo de Cadastro de Produtos**
+  - Exposto ao Copilot via API para:
+    - criar novos produtos com base nos dados extraídos do chat,
+    - validar campos obrigatórios (NCM, unidade, origem).
+
+- **Motor de Templates Fiscais**
+  - Consumirá:
+    - `produto_id`,
+    - `ncm`,
+    - `tipo_item_fiscal`,
+    - `origem_mercadoria`,
+  - para determinar CFOP, CSOSN/CST e alíquotas.
+
+---
+
+## 10. Pós-condições
+
+- Em todos os caminhos (A/B/C), ao final da resolução:
+  - o Copilot tem **um produto válido** (`produto_id`) para a operação;
+  - a emissão segue para cálculo fiscal e montagem do XML;
+  - se um novo produto foi criado, ele já está disponível no catálogo do tenant para futuras emissões.
