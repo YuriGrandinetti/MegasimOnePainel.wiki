@@ -37,7 +37,7 @@
 - [Wireframes Copilot – Novo Produto](_ux-wireframes/wireframe_copilot_novo_produto.svg)
 - [Wireframes Copilot – Cliente](_ux-wireframes/wireframe_copilot_cliente_existente.svg)
 - [Wireframes Copilot – Novo Cliente](_ux-wireframes/wireframe_copilot_cliente_novo.svg)
-- [Wireframe – Template Fiscal Ausente](_ux-wireframes/wireframe_copilot_template_ausente.svg)
+- [Wireframe – Template Fiscal Ausente](wireframe_copilot_template_ausente)
 - [Wireframe – Painel Pendências Templates](_ux-wireframes/wireframe_painel_pendencias_templates.svg)
 
 ---
