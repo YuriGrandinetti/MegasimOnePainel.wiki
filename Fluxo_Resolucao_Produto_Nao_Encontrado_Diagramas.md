@@ -1,34 +1,33 @@
 ```mermaid
 flowchart TD
     %% Entrada
-    U[Usuário<br/>Emitir NF-e de 3 notebooks Dell] --> CHAT[Copilot Fiscal]
+    U["Usuario - Emitir NF-e de 3 notebooks Dell"] --> CHAT["Copilot Fiscal"]
 
-    CHAT --> NLU[NLU + Catálogo de Produtos<br/>(busca por descrição)]
+    CHAT --> NLU["NLU + Catalogo de Produtos (busca por descricao)"]
 
-    %% Decisão principal
-    NLU --> DEC{Encontrou produto<br/>no cadastro?}
+    %% Decisao principal
+    NLU --> DEC{"Produto encontrado no cadastro?"}
 
     %% Caminho A - fora do escopo detalhado
-    DEC -->|Sim, único e confiável| OK[Copilot sugere produto<br/>e segue emissão]
+    DEC -->|Sim, unico e confiavel| OK["Copilot sugere produto e segue emissao"]
 
-    %% Caminho B - Produto não cadastrado / não encontrado
-    DEC -->|Não encontrado ou score baixo| PERG[Copilot informa que não encontrou<br/>e pergunta se usa produto existente<br/>ou cadastra novo]
+    %% Caminho B - Produto nao cadastrado / nao encontrado
+    DEC -->|Nao encontrado ou score baixo| PERG["Copilot informa que nao encontrou e pergunta se usa produto existente ou cadastra novo"]
 
-    PERG --> ESC{Escolha do usuário}
+    PERG --> ESC{"Escolha do usuario"}
 
-    ESC -->|Usar produto existente| BUSCA[Busca guiada no catálogo<br/>(lista de produtos similares)]
-    BUSCA --> ESC_EXISTE{Usuário escolhe item?}
-    ESC_EXISTE -->|Sim| PROD_EXISTE[Produto selecionado<br/>(produto_id resolvido)]
-    ESC_EXISTE -->|Nenhum serve| NOVO1[Ir para cadastro<br/>de novo produto]
+    ESC -->|Usar produto existente| BUSCA["Busca guiada no catalogo (lista de produtos similares)"]
+    BUSCA --> ESC_EXISTE{"Usuario escolhe item?"}
+    ESC_EXISTE -->|Sim| PROD_EXISTE["Produto selecionado (produto_id resolvido)"]
+    ESC_EXISTE -->|Nenhum serve| NOVO1["Ir para cadastro de novo produto"]
 
-    ESC -->|Cadastrar novo produto| NOVO2[Formulário de novo produto<br/>pré-preenchido a partir do chat]
+    ESC -->|Cadastrar novo produto| NOVO2["Formulario de novo produto a partir do chat"]
 
-    NOVO1 --> FORM[Cadastro de novo produto<br/>(categoria, NCM, origem, preço...)]
+    NOVO1 --> FORM["Cadastro de novo produto (categoria, NCM, origem, preco)"]
     NOVO2 --> FORM
 
-    FORM --> PROD_NOVO[Produto criado<br/>(origem_cadastro = CHAT)]
+    FORM --> PROD_NOVO["Produto criado (origem_cadastro = CHAT)"]
 
-    %% Saída comum
-    PROD_EXISTE --> CONTINUA[Fluxo de emissão continua<br/>com produto resolvido]
+    %% Saida comum
+    PROD_EXISTE --> CONTINUA["Fluxo de emissao continua com produto resolvido"]
     PROD_NOVO --> CONTINUA
-
