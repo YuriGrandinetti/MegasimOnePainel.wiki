@@ -1,4 +1,3 @@
-
 # RF – Fluxo de Emissão Conversacional – NF-e
 
 ## 1. Objetivo
@@ -303,4 +302,3 @@ Exemplos:
   > "A SEFAZ rejeitou a NF-e com o erro XXX. Motivo: [mensagem da SEFAZ]. Deseja que eu tente corrigir ou abrir um chamado para o responsável fiscal?"
 
 ---
-
