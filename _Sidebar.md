@@ -25,7 +25,7 @@
 
 ### 🧩 Motor de Templates Fiscais
 
-- [RF – Tela Motor de Templates – Admin](_motor-templates/RF_Tela_Motor_Templates_Fiscais_Admin.md)
+- [RF – Tela Motor de Templates – Admin](RF_Tela_Motor_Templates_Fiscais_Admin)
 - [RF – Painel de Pendências de Templates](_motor-templates/RF_Painel_Pendencias_Templates_Admin.md)
 - [RF – Tratamento de Template Fiscal Ausente](_motor-templates/RF_Tratamento_Template_Fiscal_Ausente.md)
 
