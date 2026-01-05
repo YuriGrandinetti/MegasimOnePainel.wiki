@@ -57,4 +57,4 @@
 
 - [Arquitetura – APIs Fiscais](_arquitetura/Arquitetura_API_Fiscal.md)
 - [Motor de Templates – Visão Técnica](_arquitetura/Motor_Templates_Visao_Tecnica.md)
-- [Estrutura Multi-tenancy – Visão Técnica](_arquitetura/multi-tenancy)
+- [Estrutura Multi-tenancy – Visão Técnica](_arquitetura/multi-tenancy.md)
