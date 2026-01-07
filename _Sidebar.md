@@ -58,3 +58,4 @@
 - [Arquitetura – APIs Fiscais](_arquitetura/Arquitetura_API_Fiscal.md)
 - [Motor de Templates – Visão Técnica](_arquitetura/Motor_Templates_Visao_Tecnica.md)
 - [Estrutura Multi-tenancy – Visão Técnica](multi-tenancy)
+- [Criação do Super Admin e Autenticação JWT – Visão Técnica](SUPER_ADMIN_AND_AUTH_DOCS)
