@@ -60,3 +60,5 @@
 - [Estrutura Multi-tenancy – Visão Técnica](multi-tenancy)
 - [Criação do Super Admin e Autenticação JWT – Visão Técnica](SUPER_ADMIN_AND_AUTH_DOCS)
 - [Guia de Implementação: Autorização Híbrida Multi-Tenant – Visão Técnica](DOCUMENTACAO_AUTORIZACAO)
+- [Documentação do Motor Fiscal (NFe, NFCe, NFSe)](DOCUMENTACAO_FISCAL)
+
