@@ -27,32 +27,33 @@ O fluxo é projetado para ser **Assíncrono e Progressivo**:
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant User as Usuário
     participant LP as Landing Page
-    participant Auth as Sign Up (Identity)
-    participant Wizard as Onboarding (Angular)
-    participant API as Backend (.NET)
-    participant External as BrasilAPI
+    participant Auth as Sign Up
+    participant Wizard as Onboarding
+    participant API as Backend
+    participant Ext as BrasilAPI
     
+    %% Fase 1
     Note over User, LP: Fase 1: Aquisição
-    User->>LP: Clica em "Testar Grátis" (Plano PRO)
-    LP->>Auth: Redireciona para /signup?plan=PRO
+    User->>LP: Escolhe Plano PRO
+    LP->>Auth: Redireciona com Plano
 
-    Note over User, API: Fase 2: Registro (Lead Capturado)
-    User->>Auth: Cria conta (Email + Senha)
-    Auth->>API: POST /auth/register
-    API->>API: Cria User + Tenant "Esqueleto" + Vínculo Plano
-    API-->>Auth: Retorna Token JWT + Auto-Login
+    %% Fase 2
+    Note over User, API: Fase 2: Registro
+    User->>Auth: Cria conta (Email e Senha)
+    Auth->>API: POST /register
+    API-->>Auth: Retorna Token JWT
 
-    Note over User, External: Fase 3: Onboarding (Dados)
-    Auth->>Wizard: Redireciona para /onboarding/setup
-    User->>Wizard: Digita CNPJ (Blur Event)
-    Wizard->>External: GET /cnpj/{cnpj}
-    External-->>Wizard: Retorna Razão, Endereço, CNAE
-    User->>Wizard: Confirma dados + Seleciona CRT
-    Wizard->>API: POST /onboarding/complete
-    
-    Note over API: Unit of Work (Transação Atômica)
-    API->>API: Atualiza Tenant -> Insere Pessoa -> Insere Empresa
+    %% Fase 3
+    Note over User, Ext: Fase 3: Onboarding
+    Auth->>Wizard: Redireciona /onboarding
+    User->>Wizard: Digita CNPJ
+    Wizard->>Ext: Consulta CNPJ
+    Ext-->>Wizard: Retorna Dados da Empresa
+    User->>Wizard: Confirma e Finaliza
+    Wizard->>API: POST /complete
+    Note right of API: Salva tudo no Banco
 
     3. Arquitetura Técnica3.1. Backend (.NET 8)Autenticação (Sign Up)Endpoint: POST /api/auth/registerLógica Crítica: Ao criar o usuário, o sistema DEVE criar imediatamente um Tenant provisório.Tenants.Name: "Tenant de [Email do Usuário]"Tenant_Plano: status='TRIAL', data_inicio=NOW(), plano_id=(Vindo da URL ou Default).Transação de Onboarding (Unit of Work)Endpoint: POST /api/onboarding/completeOrdem de Execução (Rollback em caso de erro):Update Tenant: Atualiza o nome provisório para a Razão Social real.Pessoa (Raiz): Cria o registro central (public.pessoa).Contatos: Insere public.email (reaproveita login) e public.fone.Validação: Lança exceção se lista estiver vazia.Empresa: Cria public.empresa e public.pessoa_juridica vinculados à Pessoa.Localização: Cria public.endereco e public.estabelecimento (Matriz).3.2. Frontend (Angular 19 Standalone)Sign Up ComponentDeve ler QueryParams (ActivatedRoute) para identificar se o usuário escolheu um plano específico (?planId=X).Após sucesso, armazena o Token e redireciona forçadamente para o Wizard.Wizard Component (MatStepper)Passo 1: Identidade (CNPJ Magic)Input de CNPJ com máscara.Evento (blur) dispara serviço de busca na BrasilAPI.Preenchimento automático do formulário (Razão, Fantasia, Endereço).Passo 2: ContatosFormArray de Telefones.Validação customizada: length > 0.Passo 3: FiscalIntegração com DominiosService para buscar CRT (Regime Tributário).4. Integrações ExternasBrasilAPI (Gratuita)Utilizada para reduzir o preenchimento manual de 15 campos para 1.URL: https://brasilapi.com.br/api/cnpj/v1/{cnpj}Fallback: Se a API falhar ou demorar > 5s, o sistema deve liberar os campos para edição manual e exibir um Toast de aviso.5. Estrutura de Banco de Dados EnvolvidaTabelas que serão populadas durante este processo (baseado no script 160126.sql):EntidadeTabela SQLObservaçãoInquilinopublic.TenantsID gerado no Sign Up, Nome atualizado no Wizard.Assinaturapublic.Tenant_PlanoVincula o Tenant ao Plano escolhido (Status TRIAL).Raizpublic.PessoaO "Pai" de todos os registros cadastrais.Jurídicopublic.Pessoa_JuridicaCNPJ, Razão, Fundação.Fiscalpublic.EmpresaInsc. Estadual, CRT, Regimes.Contatopublic.EmailObrigatório.Contatopublic.FoneObrigatório.Localpublic.EnderecoLogradouro, Bairro, Número.Localpublic.IbgeCidade/Estado (Deduzido).Matrizpublic.EstabelecimentoA unidade operacional principal.6. Automação de Marketing (Lifecycle)Régua de comunicação baseada em eventos do sistema:D0 (Sign Up): "Bem-vindo ao MegasimOne! Aqui está seu guia rápido."D3 (Sem NFe): "Notamos que você ainda não emitiu nota. Precisa de ajuda com o Certificado?"D12 (Fim do Trial): "Seu teste acaba em 48h. Garanta 10% de desconto assinando hoje."D+ (Churn): "Sentimos sua falta. Responda este e-mail para reativar sua conta."✅ Definição de Pronto (Definition of Done)[ ] O usuário consegue criar conta apenas com E-mail/Senha.[ ] O sistema cria um Tenant provisório automaticamente.[ ] O Wizard busca dados da BrasilAPI ao digitar o CNPJ.[ ] O Backend salva toda a hierarquia (Pessoa->Empresa->Fone) em uma única transação.[ ] O usuário consegue escolher um Plano na Landing Page e essa escolha persiste até o final do cadastro.[ ] O sistema não permite cadastro sem pelo menos 1 Telefone e 1 E-mail.
