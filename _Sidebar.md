@@ -8,6 +8,7 @@
 - [Visão Geral – Megasim One](_arquitetura/Visao_Geral_MegasimOne.md)
 - [Hospedagem Gratuita MVP Microserviços – Megasim One](Hospedagem_gratuita_MVP_Microservicos)
 - [Dicionário de Dados  – Megasim One](dicionario_dados_megasimone)
+- [Convbersão de Clioentes  – Megasim One](MarketingConversaoClientesLandscap)
 
 
 ---
